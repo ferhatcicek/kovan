@@ -7,6 +7,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/), sürümleme [Se
 - Proje adı **PyDeck → Kovan** (PyPI'daki başka bir paketle ad çakışması nedeniyle). Yeni logo ve marka.
 - Komut `pydeck` → `kovan`, ortam değişkenleri `PYDECK_*` → `KOVAN_*`.
 
+### Düzeltildi
+- Klasör taraması kökün 3 seviye altına iner; `kök/grup/proje/backend` gibi iç içe projeler artık listelenir.
+  `backend`, `api`, `app` gibi genel adlı klasörler üst klasör adıyla önerilir (ör. `vardiya-backend`).
+
 ### Uyumluluk
 - Önceki sürümün verisi kaybolmaz: `%LOCALAPPDATA%\PyDeck` (Linux: `~/.local/share/pydeck`) klasörü ilk açılışta
   yeni konuma kopyalanır; eski kopya yerinde bırakılır. `pydeck.db`, `pydeck.portable`, `PYDECK_DATA_DIR` ve

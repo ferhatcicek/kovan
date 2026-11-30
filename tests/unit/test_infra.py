@@ -116,6 +116,17 @@ def test_discovery(code_root):
     assert "notes_only" not in found
 
 
+def test_discovery_finds_nested_backend(tmp_path):
+    # kök/grup/proje/backend/app/main.py — monorepo içindeki backend 3. seviyede
+    app = tmp_path / "grup" / "vardiya" / "backend" / "app"
+    app.mkdir(parents=True)
+    (app.parent / "requirements.txt").write_text("fastapi\n")
+    (app / "main.py").write_text("from fastapi import FastAPI\napp = FastAPI()\n")
+    found = {c.name: c for c in scan_roots([tmp_path])}
+    assert "vardiya-backend" in found
+    assert found["vardiya-backend"].target == "app.main:app"
+
+
 def test_discovery_never_executes_code(code_root):
     marker = code_root / "pwned"
     evil = code_root / "evil"

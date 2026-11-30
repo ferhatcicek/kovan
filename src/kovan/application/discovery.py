@@ -15,6 +15,8 @@ SKIP_DIRS = {*VENV_DIRS, ".git", "node_modules", "__pycache__", ".idea", ".vscod
              ".mypy_cache", ".pytest_cache", "site-packages"}
 MAX_FILE = 1024 * 1024
 MAX_FILES = 60
+# Bu adlar tek başına anlamsız; ör. vardiya/backend → "vardiya-backend"
+GENERIC_NAMES = {"backend", "api", "server", "app", "src", "service", "web"}
 
 _FASTAPI = re.compile(r"^(\w+)\s*(?::\s*\w+\s*)?=\s*(?:fastapi\.)?(?:FastAPI|Starlette)\(", re.M)
 _FLASK = re.compile(r"^(\w+)\s*=\s*(?:flask\.)?Flask\(", re.M)
@@ -80,8 +82,10 @@ def detect(project: Path) -> Candidate | None:
     desc = first_paragraph(_read(readme)) if readme else ""
     has_venv = any((project / v).is_dir() for v in VENV_DIRS)
 
+    name = f"{project.parent.name}-{project.name}" if project.name.lower() in GENERIC_NAMES else project.name
+
     def cand(lt: LauncherType, target: str, conf: float, reason: str, port: int | None = None) -> Candidate:
-        return Candidate(project.name, str(project), lt.value, target, conf, LAUNCHERS[lt].default_category,
+        return Candidate(name, str(project), lt.value, target, conf, LAUNCHERS[lt].default_category,
                          desc, port, has_venv, reasons=[reason])
 
     if (project / "manage.py").is_file():
@@ -115,7 +119,7 @@ def detect(project: Path) -> Candidate | None:
     return cand(LauncherType.CUSTOM, "", 0.1, "Proje dosyası bulundu, giriş noktası belirlenemedi")
 
 
-def scan_roots(roots: list[Path], depth: int = 2) -> list[Candidate]:
+def scan_roots(roots: list[Path], depth: int = 3) -> list[Candidate]:
     out: list[Candidate] = []
 
     def walk(d: Path, level: int) -> None:
