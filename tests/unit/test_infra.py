@@ -127,6 +127,18 @@ def test_discovery_finds_nested_backend(tmp_path):
     assert found["vardiya-backend"].target == "app.main:app"
 
 
+def test_discovery_script_running_uvicorn_gets_port(tmp_path):
+    # run.py kendi uvicorn sunucusunu başlatıyor; port sabit değil, config'ten geliyor
+    proj = tmp_path / "fiyattakip"
+    proj.mkdir()
+    (proj / "run.py").write_text(
+        "import uvicorn\nfrom app import config\n\n"
+        "if __name__ == '__main__':\n    uvicorn.run(app, host=config.HOST, port=config.PORT)\n")
+    c = detect(proj)
+    assert c.launcher == "script" and c.target == "run.py"
+    assert c.port == 8000
+
+
 def test_discovery_never_executes_code(code_root):
     marker = code_root / "pwned"
     evil = code_root / "evil"

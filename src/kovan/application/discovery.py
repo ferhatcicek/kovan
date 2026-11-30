@@ -23,6 +23,8 @@ _FLASK = re.compile(r"^(\w+)\s*=\s*(?:flask\.)?Flask\(", re.M)
 _STREAMLIT = re.compile(r"^\s*import streamlit|^\s*from streamlit", re.M)
 _MAIN = re.compile(r"""^if __name__\s*==\s*['"]__main__['"]""", re.M)
 _PORT_HINT = re.compile(r"port\s*=\s*(\d{4,5})")
+# Betik kendi sunucusunu açıyorsa (port config'ten gelse bile) uvicorn varsayılanı 8000
+_UVICORN_RUN = re.compile(r"\buvicorn\.run\(")
 
 
 @dataclass
@@ -109,6 +111,8 @@ def detect(project: Path) -> Candidate | None:
         elif _STREAMLIT.search(src):
             found.append(cand(LauncherType.STREAMLIT, str(rel.as_posix()), 0.85, f"{rel}: streamlit", port or 8501))
         elif _MAIN.search(src):
+            if port is None and _UVICORN_RUN.search(src):
+                port = 8000
             found.append(cand(LauncherType.SCRIPT, str(rel.as_posix()), 0.6, f"{rel}: __main__ bloğu", port))
     if found:
         best = max(found, key=lambda c: c.confidence)
