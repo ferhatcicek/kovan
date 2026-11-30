@@ -61,7 +61,7 @@ def test_log_file_and_ring(tmp_path):
         log.append("out", f"satır {i}")
     log.close_file()
     assert [e["text"] for e in log.snapshot()] == [f"satır {i}" for i in range(5, 10)]
-    assert (tmp_path / "r.log").read_text().count("satır") == 10
+    assert (tmp_path / "r.log").read_text(encoding="utf-8").count("satır") == 10
 
 
 def test_retention(tmp_path):
