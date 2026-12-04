@@ -434,9 +434,12 @@ async function bulkAction(action, ids) {
 
 function showPortConflict(id, c) {
   const p = proj(id);
-  openModal(`Port ${c.port} kullanımda`, h("div", { class: "stack" },
+  openModal(c.reserved ? `Port ${c.port} kullanılamıyor` : `Port ${c.port} kullanımda`, h("div", { class: "stack" },
     h("div", { class: "conflict" },
-      h("div", {}, h("b", { text: `${p.name} ` }), `başlatılamadı: :${c.port} portu başka bir süreç tarafından dinleniyor.`),
+      h("div", {}, h("b", { text: `${p.name} ` }), c.reserved
+        ? `başlatılamadı: :${c.port} portu Windows tarafından ayrılmış (Hyper-V/WSL/Docker); hiçbir süreç dinlemiyor ama bu porta bağlanılamaz.`
+        : `başlatılamadı: :${c.port} portu başka bir süreç tarafından dinleniyor.`),
+      c.reserved ? h("div", { class: "mono muted", text: "Ayrılmış aralıklar: netsh int ipv4 show excludedportrange protocol=tcp" }) : null,
       c.pid ? h("div", { class: "mono", text: `PID ${c.pid} · ${c.name}` }) : null,
       c.cmdline ? h("div", { class: "mono muted", text: c.cmdline }) : null,
       c.managed_project ? h("div", { text: `Bu süreç Kovan'te yönetilen "${proj(c.managed_project)?.name}" projesine ait.` }) : null),

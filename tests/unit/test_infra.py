@@ -61,7 +61,7 @@ def test_log_file_and_ring(tmp_path):
         log.append("out", f"satır {i}")
     log.close_file()
     assert [e["text"] for e in log.snapshot()] == [f"satır {i}" for i in range(5, 10)]
-    assert (tmp_path / "r.log").read_text().count("satır") == 10
+    assert (tmp_path / "r.log").read_text(encoding="utf-8").count("satır") == 10
 
 
 def test_retention(tmp_path):
@@ -114,6 +114,29 @@ def test_discovery(code_root):
     assert found["script_bot"].launcher == "script" and found["script_bot"].target == "bot.py"
     assert found["django_like"].launcher == "django"
     assert "notes_only" not in found
+
+
+def test_discovery_finds_nested_backend(tmp_path):
+    # kök/grup/proje/backend/app/main.py — monorepo içindeki backend 3. seviyede
+    app = tmp_path / "grup" / "vardiya" / "backend" / "app"
+    app.mkdir(parents=True)
+    (app.parent / "requirements.txt").write_text("fastapi\n")
+    (app / "main.py").write_text("from fastapi import FastAPI\napp = FastAPI()\n")
+    found = {c.name: c for c in scan_roots([tmp_path])}
+    assert "vardiya-backend" in found
+    assert found["vardiya-backend"].target == "app.main:app"
+
+
+def test_discovery_script_running_uvicorn_gets_port(tmp_path):
+    # run.py kendi uvicorn sunucusunu başlatıyor; port sabit değil, config'ten geliyor
+    proj = tmp_path / "fiyattakip"
+    proj.mkdir()
+    (proj / "run.py").write_text(
+        "import uvicorn\nfrom app import config\n\n"
+        "if __name__ == '__main__':\n    uvicorn.run(app, host=config.HOST, port=config.PORT)\n")
+    c = detect(proj)
+    assert c.launcher == "script" and c.target == "run.py"
+    assert c.port == 8000
 
 
 def test_discovery_never_executes_code(code_root):

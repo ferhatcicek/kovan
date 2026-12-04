@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from kovan.domain.interpreters import InterpreterError, resolve_interpreter
+from kovan.domain.interpreters import InterpreterError, resolve_interpreter, venv_python
 from kovan.domain.launchers import LaunchConfigError, build_command
 from kovan.domain.models import EnvVar, InterpreterConfig, InterpreterKind, LauncherType, Project, RunProfile
 from kovan.domain.paths import PathNotAllowed, resolve_child, resolve_within
@@ -106,7 +106,7 @@ def test_interpreter_resolution(tmp_path, python_exe):
 
 
 def test_auto_prefers_venv(tmp_path):
-    py = tmp_path / ".venv" / "bin" / "python"
+    py = venv_python(tmp_path / ".venv")
     py.parent.mkdir(parents=True)
     py.write_text("")
     r = resolve_interpreter(InterpreterConfig(), tmp_path)

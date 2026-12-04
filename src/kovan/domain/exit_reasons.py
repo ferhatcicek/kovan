@@ -30,7 +30,15 @@ class ExitInfo:
         return self.reason in ("killed", "crashed")
 
 
+# Negatif çıkış kodları POSIX sinyalleridir; Windows'un `signal` modülünde SIGKILL/SIGHUP/SIGQUIT
+# bulunmadığından adlar platformdan bağımsız sabit tablodan çözülür.
+_POSIX_SIGNALS = {1: "SIGHUP", 2: "SIGINT", 3: "SIGQUIT", 4: "SIGILL", 6: "SIGABRT", 7: "SIGBUS", 8: "SIGFPE",
+                  9: "SIGKILL", 11: "SIGSEGV", 13: "SIGPIPE", 14: "SIGALRM", 15: "SIGTERM"}
+
+
 def _signal_name(num: int) -> str:
+    if num in _POSIX_SIGNALS:
+        return _POSIX_SIGNALS[num]
     try:
         return _signal.Signals(num).name
     except ValueError:
