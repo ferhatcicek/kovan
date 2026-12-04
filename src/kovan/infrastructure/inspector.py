@@ -56,15 +56,25 @@ def ports_for(pid: int, lmap: dict[int, set[int]]) -> list[int]:
     return sorted(ports)
 
 
-def is_port_free(port: int, host: str = "127.0.0.1") -> bool:
+def port_bind_error(port: int, host: str = "127.0.0.1") -> OSError | None:
+    """Porta bağlanılamıyorsa nedenini döndürür; bağlanılabiliyorsa None."""
     # 0.0.0.0 yalnızca "başka biri tüm arayüzlerde dinliyor mu" testi için anlık bağlanır
     for h in {host, "0.0.0.0"}:  # noqa: S104
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             try:
                 s.bind((h, port))
-            except OSError:
-                return False
-    return True
+            except OSError as e:
+                return e
+    return None
+
+
+def is_port_free(port: int, host: str = "127.0.0.1") -> bool:
+    return port_bind_error(port, host) is None
+
+
+def is_permission_error(err: OSError) -> bool:
+    """Windows'un ayırdığı port aralığı (WinError 10013) veya ayrıcalıklı port: dinleyen süreç yoktur."""
+    return isinstance(err, PermissionError) or getattr(err, "winerror", None) == 10013
 
 
 def port_holder(port: int, lmap: dict[int, set[int]] | None = None) -> PortHolder | None:

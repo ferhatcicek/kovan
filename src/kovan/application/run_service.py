@@ -193,10 +193,13 @@ class RunService:
         return None, ""
 
     def check_port(self, port: int, own_project: int | None = None) -> dict | None:
-        if inspector.is_port_free(port):
+        bind_err = inspector.port_bind_error(port)
+        if bind_err is None:
             return None
         lmap = inspector.listening_map()
         holder = inspector.port_holder(port, lmap)
+        # Dinleyen süreç yok ama bağlanma izni de yok → Windows bu portu ayırmış (Hyper-V/WSL/Docker)
+        reserved = holder is None and inspector.is_permission_error(bind_err)
         owner, kind = self._owner_of(holder.pid) if holder and holder.pid else (None, "")
         rng = self.repo.get_setting("port_range", [8000, 8999])
         used = {p for ports in lmap.values() for p in ports}
@@ -205,7 +208,7 @@ class RunService:
         return {"port": port, "pid": holder.pid if holder else None, "name": holder.name if holder else "",
                 "cmdline": holder.cmdline if holder else "",
                 "managed_project": owner if kind == "managed" else None,
-                "owner_project": owner, "owner_kind": kind, "suggestion": suggestion}
+                "owner_project": owner, "owner_kind": kind, "reserved": reserved, "suggestion": suggestion}
 
     def _profile_of(self, project_id: int, rt: Runtime) -> RunProfile | None:
         if rt.launch_profile is not None:

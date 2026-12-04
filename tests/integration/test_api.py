@@ -125,6 +125,19 @@ def test_crash_detected_with_traceback(authed, code_root, python_exe):
     assert errs and errs[0]["exc_type"] == "KeyError" and "DB_URL_YOK" in errs[0]["message"]
 
 
+def test_reserved_port_is_not_reported_as_foreign_process(authed, monkeypatch):
+    # Windows'un ayırdığı aralık (Hyper-V/WSL): bind WinError 10013 verir ama dinleyen süreç yoktur
+    from kovan.infrastructure import inspector
+    real = inspector.port_bind_error
+    monkeypatch.setattr(inspector, "port_bind_error",
+                        lambda port, host="127.0.0.1": PermissionError(13, "erişim reddedildi")
+                        if port == 7888 else real(port, host))
+    monkeypatch.setattr(inspector, "listening_map", lambda: {})
+    c = authed.get("/api/ports/check", params={"port": 7888}).json()["conflict"]
+    assert c["reserved"] is True and c["pid"] is None
+    assert c["suggestion"] and c["suggestion"] != 7888
+
+
 def test_uvicorn_port_detection_and_conflict(authed, code_root, python_exe):
     port = free_port()
     pid = add_project(authed, code_root, "fastapi_app", "uvicorn", "main:app", port=port, python=python_exe)
